@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>LoskiGlobal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+
+<style>
+body{font-family:Arial;background:#f4f6f9;margin:0;text-align:center}
+.container{max-width:400px;margin:30px auto;background:white;padding:20px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.1)}
+input,textarea{width:100%;padding:10px;margin:8px 0;border-radius:5px;border:1px solid #ccc}
+button{width:100%;padding:10px;border:none;border-radius:5px;background:#000;color:white;font-weight:bold;margin-top:10px}
+button:hover{opacity:0.9}
+.hidden{display:none}
+.admin{background:red}
+.copy{background:green}
+</style>
+</head>
+
+<body>
+
+<h2>LoskiGlobal App</h2>
+
+<!-- AUTH SECTION -->
+<div class="container" id="authSection">
+<input type="email" id="email" placeholder="Email">
+<input type="password" id="password" placeholder="Password">
+<button onclick="signUp()">Sign Up</button>
+<button onclick="login()">Login</button>
+<button onclick="resetPassword()">Forgot Password</button>
+</div>
+
+<!-- USER DASHBOARD -->
+<div class="container hidden" id="userDashboard">
+<h3>User Dashboard</h3>
+<p id="userEmail"></p>
+
+<h4>USDT TRC20 Payment</h4>
+<p id="usdtAddress">TPfoEwLhjW3pBokNSem1oTVEp26mNSvfPR</p>
+<button class="copy" onclick="copyAddress()">Copy Address</button>
+
+<h4>Card Payment</h4>
+<button onclick="alert('Connect Stripe or payment provider')">Pay with Card</button>
+
+<h4>Need Help?</h4>
+<textarea id="supportMessage" placeholder="Describe your issue"></textarea>
+<button onclick="sendSupport()">Send Support Request</button>
+
+<br><br>
+<a href="https://t.me/loskiglobal" target="_blank">
+<button>Contact Telegram @loskiglobal</button>
+</a>
+
+<button onclick="logout()">Logout</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="container hidden" id="adminPanel">
+<h3>Admin Panel</h3>
+<p>Admin Logged In</p>
+<div id="supportList"></div>
+<button class="admin" onclick="logout()">Logout</button>
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+signOut, onAuthStateChanged, sendPasswordResetEmail }
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+import { getFirestore, collection, addDoc, getDocs }
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "PASTE_API_KEY",
+authDomain: "PASTE_AUTH_DOMAIN",
+projectId: "PASTE_PROJECT_ID",
+storageBucket: "PASTE_STORAGE_BUCKET",
+messagingSenderId: "PASTE_SENDER_ID",
+appId: "PASTE_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN_EMAIL = "youradmin@email.com"; // CHANGE THIS
+
+window.signUp = function(){
+createUserWithEmailAndPassword(auth,email.value,password.value)
+.then(()=>alert("Signup Successful"))
+.catch(e=>alert(e.message));
+}
+
+window.login = function(){
+signInWithEmailAndPassword(auth,email.value,password.value)
+.then(()=>alert("Login Successful"))
+.catch(e=>alert(e.message));
+}
+
+window.resetPassword = function(){
+sendPasswordResetEmail(auth,email.value)
+.then(()=>alert("Reset email sent"))
+.catch(e=>alert(e.message));
+}
+
+window.logout = function(){
+signOut(auth);
+}
+
+window.copyAddress = function(){
+navigator.clipboard.writeText(usdtAddress.innerText);
+alert("Address Copied");
+}
+
+window.sendSupport = async function(){
+if(!supportMessage.value) return alert("Enter message");
+await addDoc(collection(db,"support"),{
+email:auth.currentUser.email,
+message:supportMessage.value,
+time:new Date()
+});
+alert("Support sent");
+supportMessage.value="";
+}
+
+async function loadSupport(){
+const querySnapshot = await getDocs(collection(db,"support"));
+let html="";
+querySnapshot.forEach(doc=>{
+html += `<p><b>${doc.data().email}</b>: ${doc.data().message}</p>`;
+});
+supportList.innerHTML = html;
+}
+
+onAuthStateChanged(auth,user=>{
+if(user){
+if(user.email === ADMIN_EMAIL){
+authSection.classList.add("hidden");
+adminPanel.classList.remove("hidden");
+loadSupport();
+}else{
+authSection.classList.add("hidden");
+userDashboard.classList.remove("hidden");
+userEmail.innerText="Logged in as: "+user.email;
+}
+}else{
+authSection.classList.remove("hidden");
+userDashboard.classList.add("hidden");
+adminPanel.classList.add("hidden");
+}
+});
+
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+</body>
+</html>
