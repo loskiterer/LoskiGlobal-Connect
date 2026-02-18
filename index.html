@@ -1,115 +1,270 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>LoskiGlobal</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body{
-      font-family: Arial;
-      background:#f4f6f9;
-      text-align:center;
-      margin:0;
-    }
-    .box{
-      max-width:350px;
-      margin:50px auto;
-      background:white;
-      padding:20px;
-      border-radius:10px;
-      box-shadow:0 4px 10px rgba(0,0,0,0.1);
-    }
-    input{
-      width:100%;
-      padding:10px;
-      margin:8px 0;
-      border-radius:5px;
-      border:1px solid #ccc;
-    }
-    button{
-      width:100%;
-      padding:10px;
-      margin-top:10px;
-      border:none;
-      border-radius:5px;
-      background:black;
-      color:white;
-      font-weight:bold;
-    }
-    #dashboard{display:none;}
-  </style>
-</head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoskiGlobal</title>
 
+<!-- PWA Support -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.png" type="image/png">
+<meta name="theme-color" content="#0b0f1a">
+
+<style>
+body{
+margin:0;
+font-family: 'Georgia', serif;
+background:#0b0f1a;
+color:#f5d76e;
+}
+
+header{
+text-align:center;
+padding:20px;
+font-size:28px;
+font-weight:bold;
+background:#111827;
+letter-spacing:1px;
+}
+
+.gold{
+background:linear-gradient(90deg,#d4af37,#f5d76e);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+.container{
+padding:20px;
+}
+
+input, select, button{
+width:100%;
+padding:12px;
+margin:10px 0;
+border-radius:8px;
+border:none;
+font-size:15px;
+}
+
+input, select{
+background:#1c2233;
+color:#f5d76e;
+border:1px solid #d4af37;
+}
+
+button{
+background:linear-gradient(90deg,#d4af37,#f5d76e);
+color:#000;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+opacity:0.9;
+}
+
+.card{
+background:#111827;
+padding:15px;
+border-radius:10px;
+margin-top:10px;
+border:1px solid #d4af37;
+}
+
+.hidden{
+display:none;
+}
+
+.timer{
+font-weight:bold;
+color:#f5d76e;
+}
+
+.admin-btn{
+position:fixed;
+bottom:15px;
+right:15px;
+width:50px;
+height:50px;
+border-radius:50%;
+background:#d4af37;
+color:black;
+display:flex;
+align-items:center;
+justify-content:center;
+font-weight:bold;
+cursor:pointer;
+}
+</style>
+</head>
 <body>
 
-<h2>LoskiGlobal App</h2>
+<header class="gold">LoskiGlobal</header>
 
-<div class="box" id="authBox">
-  <input type="email" id="email" placeholder="Email">
-  <input type="password" id="password" placeholder="Password">
-  <button onclick="signUp()">Sign Up</button>
-  <button onclick="login()">Login</button>
-  <button onclick="resetPassword()">Forgot Password</button>
+<div class="container" id="authSection">
+<h3>Member Login</h3>
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Access Dashboard</button>
 </div>
 
-<div class="box" id="dashboard">
-  <h3>Welcome</h3>
-  <p id="userInfo"></p>
-  <button onclick="logout()">Logout</button>
+<div class="container hidden" id="dashboard">
+<h3>Available Numbers</h3>
+<select id="countrySelect"></select>
+<div id="numbersList"></div>
+<div id="rentalInfo"></div>
+<button onclick="logout()">Logout</button>
 </div>
 
-<!-- Firebase v8 (Stable for GitHub Pages) -->
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<div class="container hidden" id="adminPanel">
+<h3>Admin Access</h3>
+<input type="password" id="adminPass" placeholder="Admin Password">
+<button onclick="unlockAdmin()">Unlock</button>
+
+<div id="adminContent" class="hidden">
+<h4>Add New Number</h4>
+<input type="text" id="newCountry" placeholder="Country">
+<input type="text" id="newNumber" placeholder="Phone Number">
+<button onclick="addNumber()">Add Number</button>
+
+<h4>Send SMS Code</h4>
+<input type="text" id="smsNumber" placeholder="Phone Number">
+<input type="text" id="smsCode" placeholder="SMS Code">
+<button onclick="sendSMS()">Send Code</button>
+</div>
+</div>
+
+<div class="admin-btn" onclick="toggleAdmin()">A</div>
 
 <script>
-  var firebaseConfig = {
-    apiKey: "PASTE_API_KEY",
-    authDomain: "PASTE_AUTH_DOMAIN",
-    projectId: "PASTE_PROJECT_ID",
-    appId: "PASTE_APP_ID"
-  };
+let numbers = JSON.parse(localStorage.getItem("numbers")) || [];
+let currentUser = localStorage.getItem("currentUser");
 
-  firebase.initializeApp(firebaseConfig);
-  var auth = firebase.auth();
+function saveNumbers(){
+localStorage.setItem("numbers", JSON.stringify(numbers));
+}
 
-  function signUp(){
-    auth.createUserWithEmailAndPassword(
-      document.getElementById("email").value,
-      document.getElementById("password").value
-    ).then(()=>alert("Signup Successful"))
-    .catch(e=>alert(e.message));
-  }
+function login(){
+let user = document.getElementById("username").value;
+let pass = document.getElementById("password").value;
+if(user && pass){
+localStorage.setItem("currentUser", user);
+currentUser = user;
+showDashboard();
+}
+}
 
-  function login(){
-    auth.signInWithEmailAndPassword(
-      document.getElementById("email").value,
-      document.getElementById("password").value
-    ).then(()=>alert("Login Successful"))
-    .catch(e=>alert(e.message));
-  }
+function logout(){
+localStorage.removeItem("currentUser");
+location.reload();
+}
 
-  function resetPassword(){
-    auth.sendPasswordResetEmail(
-      document.getElementById("email").value
-    ).then(()=>alert("Reset Email Sent"))
-    .catch(e=>alert(e.message));
-  }
+function showDashboard(){
+document.getElementById("authSection").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+loadCountries();
+}
 
-  function logout(){
-    auth.signOut();
-  }
+function loadCountries(){
+let select = document.getElementById("countrySelect");
+select.innerHTML="";
+let countries = [...new Set(numbers.map(n=>n.country))];
+countries.forEach(c=>{
+let option=document.createElement("option");
+option.text=c;
+option.value=c;
+select.add(option);
+});
+select.onchange=loadNumbers;
+loadNumbers();
+}
 
-  auth.onAuthStateChanged(function(user){
-    if(user){
-      document.getElementById("authBox").style.display="none";
-      document.getElementById("dashboard").style.display="block";
-      document.getElementById("userInfo").innerText="Logged in as: "+user.email;
-    } else {
-      document.getElementById("authBox").style.display="block";
-      document.getElementById("dashboard").style.display="none";
-    }
-  });
+function loadNumbers(){
+let country=document.getElementById("countrySelect").value;
+let list=document.getElementById("numbersList");
+list.innerHTML="";
+numbers.filter(n=>n.country===country && !n.rented).forEach(n=>{
+let div=document.createElement("div");
+div.className="card";
+div.innerHTML=`
+<p>${n.number}</p>
+<button onclick="rentNumber('${n.number}')">Rent</button>
+`;
+list.appendChild(div);
+});
+}
+
+function rentNumber(num){
+let number=numbers.find(n=>n.number===num);
+number.rented=true;
+number.user=currentUser;
+number.expire=Date.now()+15*60*1000;
+saveNumbers();
+startTimer(number);
+loadNumbers();
+}
+
+function startTimer(number){
+let info=document.getElementById("rentalInfo");
+let interval=setInterval(()=>{
+let remaining=number.expire-Date.now();
+if(remaining<=0){
+clearInterval(interval);
+number.rented=false;
+number.user=null;
+number.sms=null;
+saveNumbers();
+info.innerHTML="";
+loadNumbers();
+}else{
+let mins=Math.floor(remaining/60000);
+let secs=Math.floor((remaining%60000)/1000);
+info.innerHTML=`
+<div class="card">
+<p>Rented: ${number.number}</p>
+<p class="timer">${mins}m ${secs}s</p>
+<p>SMS Code: ${number.sms || "Waiting..."}</p>
+</div>
+`;
+}
+},1000);
+}
+
+function toggleAdmin(){
+document.getElementById("adminPanel").classList.toggle("hidden");
+}
+
+function unlockAdmin(){
+let pass=document.getElementById("adminPass").value;
+if(pass==="LoskiAdmin2026"){
+document.getElementById("adminContent").classList.remove("hidden");
+}
+}
+
+function addNumber(){
+let country=document.getElementById("newCountry").value;
+let number=document.getElementById("newNumber").value;
+if(country && number){
+numbers.push({country,number,rented:false});
+saveNumbers();
+alert("Number Added Successfully");
+}
+}
+
+function sendSMS(){
+let num=document.getElementById("smsNumber").value;
+let code=document.getElementById("smsCode").value;
+let number=numbers.find(n=>n.number===num);
+if(number){
+number.sms=code;
+saveNumbers();
+alert("SMS Code Sent");
+}
+}
+
+if(currentUser){
+showDashboard();
+}
 </script>
 
 </body>
